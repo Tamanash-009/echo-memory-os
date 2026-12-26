@@ -1,0 +1,13 @@
+**
+!EchoServer/
+!EchoServer/*.mjs
+!EchoServer/package*.json
+!EchoServer/sw.js
+!EchoServer/Dockerfile
+!EchoAndroid/
+!EchoAndroid/app/
+!EchoAndroid/app/src/
+!EchoAndroid/app/src/main/
+!EchoAndroid/app/src/main/assets/
+!EchoAndroid/app/src/main/assets/echo/
+!EchoAndroid/app/src/main/assets/echo/**

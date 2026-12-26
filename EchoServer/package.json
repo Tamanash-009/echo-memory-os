@@ -1,0 +1,1 @@
+{"name":"echo-server","version":"2.0.0","private":true,"type":"module","scripts":{"test":"node --test test.mjs","start":"node server.mjs","worker":"node worker.mjs"},"dependencies":{"@opentelemetry/api":"^1.10.0","@opentelemetry/exporter-trace-otlp-http":"^0.303.0","@opentelemetry/sdk-node":"^0.303.0","bullmq":"^6.9.2","ioredis":"^6.2.0","prom-client":"^15.1.3"}}

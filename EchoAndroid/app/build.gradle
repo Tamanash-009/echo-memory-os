@@ -1,0 +1,15 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.chakrabortyenterprise.echo'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.chakrabortyenterprise.echo'
+        minSdk 28
+        targetSdk 36
+        versionCode 3
+        versionName '2.1'
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+    buildTypes { debug { applicationIdSuffix '.preview' } }
+    androidResources { noCompress += ['onnx','wasm','data','gz'] }
+}

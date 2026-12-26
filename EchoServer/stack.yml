@@ -1,0 +1,112 @@
+version: "3.8"
+services:
+  edge:
+    image: caddy:2-alpine
+    environment:
+      DOMAIN: ${ECHO_DOMAIN}
+    networks: [private]
+    ports:
+      - {target: 443, published: 443, protocol: tcp, mode: host}
+      - {target: 80, published: 80, protocol: tcp, mode: host}
+    configs:
+      - source: edgeconfig
+        target: /etc/caddy/Caddyfile
+    volumes:
+      - caddy_data:/data
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.labels.echo_edge == true]
+  api:
+    image: ${ECHO_IMAGE}
+    environment:
+      ORIGIN: https://${ECHO_DOMAIN}
+      REDIS_FILE: /run/secrets/redis_uri
+      TRUST_EDGE: "yes"
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${ECHO_OTLP}
+      OTEL_SERVICE_NAME: echo-api
+    networks: [private]
+    secrets: [accounts, redis_uri]
+    volumes:
+      - archives:/data
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:8080/healthz',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 12s
+    deploy:
+      replicas: 3
+      endpoint_mode: vip
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+        monitor: 70s
+        max_failure_ratio: 0
+      rollback_config:
+        parallelism: 1
+        order: start-first
+      restart_policy:
+        condition: any
+        delay: 5s
+  worker:
+    image: ${ECHO_IMAGE}
+    command: ["node","worker.mjs"]
+    environment:
+      REDIS_FILE: /run/secrets/redis_uri
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${ECHO_OTLP}
+      OTEL_SERVICE_NAME: echo-worker
+    secrets: [redis_uri]
+    networks: [private]
+    volumes:
+      - archives:/data
+      - mirror:/mirror
+    healthcheck:
+      test: ["CMD","node","-e","process.exit(Date.now()-require('fs').statSync('/tmp/beat').mtimeMs>45000?1:0)"]
+      interval: 12s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    deploy:
+      replicas: 2
+      update_config:
+        order: start-first
+        parallelism: 1
+        failure_action: rollback
+        monitor: 80s
+  metrics:
+    image: prom/prometheus:v3.5.0
+    networks: [private]
+    configs:
+      - source: scrape
+        target: /etc/prometheus/prometheus.yml
+      - source: alerts
+        target: /etc/prometheus/echo.rules.yml
+    volumes:
+      - metrics_data:/prometheus
+networks:
+  private:
+    driver: overlay
+    driver_opts:
+      encrypted: "true"
+configs:
+  edgeconfig:
+    file: ./Caddyfile
+  scrape:
+    file: ./prometheus.yml
+  alerts:
+    file: ./echo.rules.yml
+secrets:
+  accounts:
+    external: true
+  redis_uri:
+    external: true
+volumes:
+  archives:
+    external: true
+  mirror:
+    external: true
+  caddy_data: {}
+  metrics_data: {}

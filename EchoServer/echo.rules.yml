@@ -1,0 +1,15 @@
+groups:
+  - name: echo-api
+    rules:
+      - record: echo_api_p95_seconds
+        expr: histogram_quantile(0.95, sum by (route, le) (rate(echo_http_duration_seconds_bucket{route!~"web|health|unknown"}[5m])))
+      - alert: EchoApiHighP95
+        expr: echo_api_p95_seconds > 1
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "ECHO {{ $labels.route }} p95 above 1 second for 10 minutes"
+      - alert: EchoApiUnavailable
+        expr: (sum(up{job="echo"}) < 1) or absent(up{job="echo"})
+        for: 90s
+        labels: {severity: critical}
